@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nossa Praia - iOS Definitivo</title>
+
+<link rel="manifest" href="./manifest.json?v=ios">
+
+<link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png">
+<link rel="apple-touch-icon-precomposed" href="/icon-180.png">
+<link rel="preload" as="image" href="/icon-180.png">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2c3e50">
+
+<style>
+body{font-family:Arial;background:#f4f6f9;padding:15px}
+h1{text-align:center}
+.logo{display:block;margin:0 auto 10px auto;width:100px;border-radius:14px}
+.busca{width:100%;padding:10px;margin-bottom:10px;font-size:16px}
+.festa-box{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.lista-festas{background:#fff;border:1px solid #ddd;padding:8px;margin-bottom:10px;max-height:150px;overflow:auto}
+.festa-item{padding:6px;border-bottom:1px solid #eee;cursor:pointer}
+.festa-item:hover{background:#f1f1f1}
+table{width:100%;border-collapse:collapse;background:#fff}
+th,td{border:1px solid #ddd;padding:6px;text-align:center}
+th{background:#2c3e50;color:#fff}
+input[type=number]{width:90%;padding:5px;text-align:center}
+.total-box{margin-top:15px;font-size:22px;font-weight:bold;text-align:right}
+button{padding:8px 12px;border:none;border-radius:6px;color:#fff;font-size:14px;cursor:pointer}
+.btn{background:#27ae60}
+.btn-red{background:#e74c3c}
+.linha-ok{background:#eafaf1}
+</style>
+</head>
+<body>
+
+<h1>📦 Controle de Estoque</h1>
+<img src="icon-192.png" class="logo">
+
+<div class="festa-box">
+<input id="nomeFesta" type="text" placeholder="Nome da festa">
+<button class="btn" onclick="salvarFesta()">Salvar Festa</button>
+<button class="btn-red" onclick="limparTudo()">Limpar</button>
+</div>
+
+<div class="lista-festas" id="listaFestas"></div>
+
+<input class="busca" placeholder="🔍 Buscar produto..." oninput="filtrar(this.value)">
+
+<table>
+<thead>
+<tr>
+<th>Produto</th>
+<th>Peso (kg)</th>
+<th>Valor (R$)</th>
+<th>Total (R$)</th>
+</tr>
+</thead>
+<tbody id="tabela-produtos"></tbody>
+</table>
+
+<div class="total-box">
+💰 Total Geral: R$ <span id="total">0.00</span>
+</div>
+
+<script>
+const produtos=["Amendoim","Torrada","Biscoito","Batata curtida","Patês","Molho pimenta",
+"Presunto","Mussarela","Azeitona","Frutas","Tomate","Verduras","Repolho",
+"Vinagrete fruta","Trigo kibe","Carne moída","Temperos","Brócolis",
+"Maionese","Barquinhas","Temperos maionese","Batata","Mandioca","Cenoura",
+"Batata palha","Batata frita","Escondidinho mandioca","Mussarela escondidinho",
+"Carne seca","Bacon","Frango desfiado","Temperos frango","Arroz","Temperos arroz",
+"Alho","Pão Cachorro quente","Salsicha","Pão agua e sal","Ovinho de codorna",
+"Quibe cru","Creme de milho","Mandioca temperada","Farofa fria","Salada berinjela",
+"Salada macarrão","Lasanha","Torta de frango","Carne louca","Dadinho tapioca",
+"File de frango","Costelinha suína","Barbecue","Calabresa","Frango a passarinho",
+"Porco","Medalhão","Galinhada","Penne","Acompanhamentos penne","Molho branco",
+"Manteiga","Farinha","Alho frito","Lombo","Coxa sobrecoxa","Contra filé",
+"Lagarto","Fraldinha","Maminha","Salgados","Coca","Coca 0","Guaraná",
+"Suco de laranja","Padaria","Quitanda","Mercado"];
+
+const tbody=document.getElementById("tabela-produtos");
+
+function montarTabela(dados={}){
+ tbody.innerHTML="";
+ produtos.forEach((p,i)=>{
+   const peso=dados["peso"+i]||"";
+   const valor=dados["valor"+i]||"";
+   tbody.innerHTML+=`
+   <tr>
+     <td class="nome">${p}</td>
+     <td><input type="number" step="0.01" value="${peso}" oninput="calcularTotal()"></td>
+     <td><input type="number" step="0.01" value="${valor}" oninput="calcularTotal()"></td>
+     <td class="total-item">0.00</td>
+   </tr>`;
+ });
+ calcularTotal();
+}
+
+function coletarDados(){
+ const dados={};
+ document.querySelectorAll("#tabela-produtos tr").forEach((tr,i)=>{
+   dados["peso"+i]=tr.children[1].querySelector("input").value;
+   dados["valor"+i]=tr.children[2].querySelector("input").value;
+ });
+ return dados;
+}
+
+function salvarFesta(){
+ const nome=document.getElementById("nomeFesta").value.trim();
+ if(!nome){alert("Digite o nome da festa");return;}
+ localStorage.setItem("festa_"+nome, JSON.stringify(coletarDados()));
+ atualizarLista();
+ alert("Festa salva!");
+}
+
+function carregarFesta(nome){
+ const dados=localStorage.getItem("festa_"+nome);
+ if(!dados){alert("Festa não encontrada");return;}
+ document.getElementById("nomeFesta").value=nome;
+ montarTabela(JSON.parse(dados));
+}
+
+function atualizarLista(){
+ const div=document.getElementById("listaFestas");
+ div.innerHTML="<b>Festas salvas:</b><br>";
+ Object.keys(localStorage)
+   .filter(k=>k.startsWith("festa_"))
+   .forEach(k=>{
+     const nome=k.replace("festa_","");
+     div.innerHTML+=`<div class="festa-item" onclick="carregarFesta('${nome}')">🎉 ${nome}</div>`;
+   });
+}
+
+function calcularTotal(){
+ let totalGeral=0;
+ document.querySelectorAll("#tabela-produtos tr").forEach(tr=>{
+   const peso=Number(tr.children[1].querySelector("input").value)||0;
+   const valor=Number(tr.children[2].querySelector("input").value)||0;
+   const totalItem=peso*valor;
+   tr.querySelector(".total-item").innerText=totalItem.toFixed(2);
+   tr.classList.toggle("linha-ok", totalItem>0);
+   totalGeral+=totalItem;
+ });
+ document.getElementById("total").innerText=totalGeral.toFixed(2);
+}
+
+function limparTudo(){
+ if(!confirm("Limpar tabela atual?"))return;
+ montarTabela();
+}
+
+function filtrar(txt){
+ txt=txt.toLowerCase();
+ document.querySelectorAll("#tabela-produtos tr").forEach(tr=>{
+   const nome=tr.querySelector(".nome").innerText.toLowerCase();
+   tr.style.display=nome.includes(txt)?"":"none";
+ });
+}
+
+montarTabela();
+atualizarLista();
+
+if("serviceWorker" in navigator){
+ navigator.serviceWorker.register("./service-worker.js?v=ios");
+}
+</script>
+</body>
+</html>
